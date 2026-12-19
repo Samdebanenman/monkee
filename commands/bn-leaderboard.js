@@ -61,7 +61,6 @@ function formatStatusLegendLines() {
   return [
     '-# `✓` = audit passed',
     '-# `✗` = audit failed',
-    '-# `⚠︎` = coop is not logged',
     '-# `⌛︎` = coop still running',
     '-# `🏳` = coop completed',
   ];
@@ -231,7 +230,7 @@ function formatCsLeaderboardLines(entries, contractId) {
 
 export const data = new SlashCommandBuilder()
   .setName('bn-leaderboard')
-  .setDescription('Rank BN-related non-free coops by predicted completion duration')
+  .setDescription('Rank logged BN coops by predicted completion duration')
   .addStringOption(option =>
     option
       .setName(CONTRACT_OPTION)

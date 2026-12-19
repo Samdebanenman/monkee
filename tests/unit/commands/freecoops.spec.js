@@ -35,19 +35,30 @@ describe('commands/freecoops', () => {
     expect(interaction.reply.mock.calls[0][0].content).toContain('Please choose a contract');
   });
 
-  it('builds a report using default codes', async () => {
-    fetchActiveContracts.mockResolvedValue({ seasonal: [['Name', 'c1']], leggacy: [] });
-    fetchContractSummaries.mockResolvedValue([{ id: 'c1', name: 'Contract 1' }]);
-    findFreeCoopCodes.mockResolvedValue({ filteredResults: ['aa'], coopCodes: ['aa'] });
-
+  it('suggests a random code without checking coop availability', async () => {
     const interaction = createInteraction({
       options: createOptions({ strings: { contract: 'c1' } }),
     });
 
     await execute(interaction);
 
-    expect(findFreeCoopCodes).toHaveBeenCalledWith('c1', [...'abcdefghijklmnopqrstuvwxyz'].map(prefix => `${prefix}oo`));
-    expect(interaction.deferReply).toHaveBeenCalled();
-    expect(interaction.editReply).toHaveBeenCalled();
+    expect(interaction.reply.mock.calls[0][0].content).toMatch(
+      /^Don't use the default -oo coops.*like `(?!000)\d{3}[a-z]oo`\.$/
+    );
+    expect(fetchActiveContracts).not.toHaveBeenCalled();
+    expect(fetchContractSummaries).not.toHaveBeenCalled();
+    expect(findFreeCoopCodes).not.toHaveBeenCalled();
+  });
+
+  it('wraps the suggestion in a code block when requested', async () => {
+    const interaction = createInteraction({
+      options: createOptions({ strings: { contract: 'c1' }, booleans: { copy: true } }),
+    });
+
+    await execute(interaction);
+
+    expect(interaction.reply.mock.calls[0][0].content).toMatch(
+      /^```\nDon't use the default -oo coops.*like (?!000)\d{3}[a-z]oo\.\n```$/
+    );
   });
 });

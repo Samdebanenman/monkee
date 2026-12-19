@@ -13,7 +13,7 @@ function buildCoopCodes() {
 
 export const data = new SlashCommandBuilder()
   .setName('freecoops')
-  .setDescription('Check for free coops in recent contracts')
+  .setDescription('Suggest a coop code for a contract')
   .addStringOption(option =>
     option
       .setName(CONTRACT_OPTION)
@@ -37,6 +37,17 @@ export async function execute(interaction) {
     return;
   }
 
+  const number = String(Math.floor(Math.random() * 999) + 1).padStart(3, '0');
+  const letter = String.fromCodePoint(97 + Math.floor(Math.random() * 26));
+  const code = `${number}${letter}oo`;
+  const example = copyOutput ? code : `\`${code}\``;
+  const message = `Don't use the default -oo coops you're used to. Instead, use a coop code you're almost certain has never been used, like ${example}.`;
+  const content = copyOutput ? `\`\`\`\n${message}\n\`\`\`` : message;
+  await interaction.reply(createTextComponentMessage(content));
+}
+
+// Kept for when checking default coop codes can be enabled again.
+async function reportFreeCoops(interaction, contractInput, copyOutput) {
   const coopCodesToCheck = buildCoopCodes();
   const { seasonal = [], leggacy = [] } = await fetchActiveContracts();
   const summaries = await fetchContractSummaries();

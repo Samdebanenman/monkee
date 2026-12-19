@@ -102,21 +102,18 @@ beforeEach(() => {
 });
 
 describe('services/bnLeaderboardService', () => {
-  it('always includes extended codes and checks numbered restarts', async () => {
+  it('skips default, extended, and numbered codes when there are no logged coops', async () => {
     listExtendedCoopPrefixes.mockReturnValue(['custom-9']);
     fetchContractSummaries.mockResolvedValue([{ id: 'c1' }]);
     listCoops.mockReturnValue([]);
     mockOccupiedCoops('custom-9oo', '1custom-9oo', '2custom-9oo', '3custom-9oo');
     getCoopStatus.mockResolvedValue({ contributors: [] });
 
-    await buildBnLeaderboardReport({ contractId: 'c1' });
+    const result = await buildBnLeaderboardReport({ contractId: 'c1' });
 
-    expect(getCoopAvailability).toHaveBeenCalledWith('c1', 'aoo');
-    for (const code of ['custom-9oo', '1custom-9oo', '2custom-9oo', '3custom-9oo']) {
-      expect(getCoopStatus).toHaveBeenCalledWith('c1', code);
-    }
-    expect(getCoopAvailability).toHaveBeenCalledWith('c1', '4custom-9oo');
-    expect(getCoopAvailability).not.toHaveBeenCalledWith('c1', '5custom-9oo');
+    expect(result).toMatchObject({ ok: true, entries: [], unchecked: [] });
+    expect(getCoopAvailability).not.toHaveBeenCalled();
+    expect(getCoopStatus).not.toHaveBeenCalled();
   });
 
   it('returns unknown-contract for invalid ids', async () => {
@@ -126,45 +123,33 @@ describe('services/bnLeaderboardService', () => {
     expect(result.reason).toBe('unknown-contract');
   });
 
-  it('continues range checks after base availability error', async () => {
+  it('checks status and audits only distinct logged coops', async () => {
     fetchContractSummaries.mockResolvedValue([{ id: 'c1', name: 'C1', eggGoal: 1000, coopDurationSeconds: 1000 }]);
-    listCoops.mockReturnValue([]);
-    hasKnownMembersForContributors.mockReturnValue(true);
+    listCoops.mockReturnValue([' 067poo ', '067POO', '', '2noo']);
+    hasKnownMembersForContributors.mockReturnValue(false);
 
-    getCoopAvailability.mockImplementation(async (_contract, code) => {
-      if (code === 'noo') return { coopCode: code, error: 'index out of range' };
-      if (code === '2noo') return { coopCode: code, free: false };
-      if (code === '3noo') return { coopCode: code, free: true };
-      return { coopCode: code, free: true };
-    });
-
-    getCoopStatus.mockImplementation(async (_contract, code) => {
-      if (code === 'noo' || code === '2noo') {
-        return {
-          contributors: [
-            {
-              ...contributor(1),
-              productionParams: { farmPopulation: 90, farmCapacity: 100, delivered: 0 },
-              boostTokensSpent: 12,
-            },
-          ],
-          secondsRemaining: 100,
-        };
-      }
-      return { contributors: [], secondsRemaining: 100 };
+    getCoopStatus.mockResolvedValue({
+      contributors: [
+        {
+          ...contributor(1),
+          productionParams: { farmPopulation: 90, farmCapacity: 100, delivered: 0 },
+          boostTokensSpent: 12,
+        },
+      ],
+      secondsRemaining: 100,
     });
 
     const result = await buildBnLeaderboardReport({ contractId: 'c1' });
 
     expect(result.ok).toBe(true);
-    expect(getCoopAvailability).toHaveBeenCalledWith('c1', '2noo');
-    expect(result.entries.some(entry => entry.coop === 'noo')).toBe(true);
-    expect(result.entries.some(entry => entry.coop === '2noo')).toBe(true);
-    const first = result.entries.find(entry => entry.coop === 'noo');
+    expect(getCoopAvailability).not.toHaveBeenCalled();
+    expect(hasKnownMembersForContributors).not.toHaveBeenCalled();
+    expect(getCoopStatus.mock.calls).toEqual([['c1', '067poo'], ['c1', '2noo']]);
+    expect(result.entries.map(entry => entry.coop)).toEqual(['067poo', '2noo']);
+    const first = result.entries[0];
     expect(first.tokens).toBe(12);
     expect(first.tokensLabel).toBe('12');
     expect(Array.isArray(first.auditFailures)).toBe(true);
-    // BN coops are audited even when unsaved and may surface failures.
     expect(first.auditFailures.length).toBeGreaterThan(0);
   });
 

@@ -70,6 +70,7 @@ async function collectIncrementSeries({ contractId, baseCode, cache, candidates,
   }
 }
 
+// Kept for when discovery of unlogged coops can be enabled again.
 async function buildCoopsToCheck(contractId) {
   const baseCodes = includeExtendedCoopCodes(buildCoopCodes(), 'extended');
   const savedCoopList = listCoops(contractId).map(coop => String(coop).trim()).filter(Boolean);
@@ -116,7 +117,12 @@ export async function buildBnLeaderboardReport({ contractId }) {
     return { ok: false, reason: 'unknown-contract' };
   }
 
-  const { candidates, savedCoops } = await buildCoopsToCheck(normalizedContractId);
+  const candidates = [];
+  const savedCoops = new Set();
+  for (const savedCoop of listCoops(normalizedContractId)) {
+    const code = String(savedCoop).trim();
+    if (code) pushCandidate(candidates, savedCoops, code);
+  }
   const entries = [];
   const unchecked = [];
 
@@ -136,13 +142,11 @@ export async function buildBnLeaderboardReport({ contractId }) {
     }
 
     const isSavedCoop = savedCoops.has(coop.toLowerCase());
-    const isBnCoop = hasKnownMembersForContributors({
+    if (!isSavedCoop && !hasKnownMembersForContributors({
       contributors,
       contractId: normalizedContractId,
       coopCode: coop,
-    });
-
-    if (!isBnCoop && !isSavedCoop) {
+    })) {
       return;
     }
 
