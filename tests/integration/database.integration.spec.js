@@ -220,6 +220,36 @@ describe('integration/database repositories', () => {
     expect(helpers[0].breakdown).toHaveLength(2);
   });
 
+  it('reports account counts for only the selected contract across push and regular coops', async () => {
+    const { execute } = await import('../../commands/contractreport.js');
+    upsertContracts([{ id: 'target', name: 'Target Contract' }]);
+    addCoop('target', 'push-coop', true);
+    addCoop('target', 'regular-coop', false);
+    addCoop('other', 'other-coop', true);
+
+    for (const id of ['100', '200', '300', '400']) {
+      const { record } = ensureMemberRecord(id);
+      updateMemberActiveByInternalId(record.internal_id, true);
+    }
+    setAltRelationship('100', '200');
+    setAltRelationship('300', '400');
+    linkMembersToCoop('target', 'push-coop', ['100', '200']);
+    linkMembersToCoop('target', 'regular-coop', ['100', '400']);
+    linkMembersToCoop('other', 'other-coop', ['100', '200', '300']);
+
+    const replies = [];
+    await execute({
+      options: { getString: () => 'target' },
+      reply: async payload => replies.push(payload),
+    });
+
+    expect(replies).toHaveLength(1);
+    expect(replies[0].components[0].toJSON().content).toBe(
+      'Everyone who helped in: Target Contract\n<@100> (3) [[2 + 1]]\n<@300> (1) [[0 + 1]]'
+    );
+    expect(replies[0].allowedMentions.parse).toEqual([]);
+  });
+
   it('stores and clears a member season-pushee assignment', () => {
     const { record } = ensureMemberRecord('111');
 

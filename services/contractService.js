@@ -1,5 +1,5 @@
 import { getAllContracts, activeContracts } from '../utils/contracts.js';
-import { getCoopsForContract } from '../utils/database/index.js';
+import { getContractById, getContractHelpers, getCoopsForContract } from '../utils/database/index.js';
 
 let cachedContracts = null;
 let cachedContractIds = null;
@@ -36,6 +36,13 @@ export function listCoops(contractId) {
   return getCoopsForContract(contractId.trim());
 }
 
+export function fetchContractReport(contractId) {
+  return {
+    name: getContractById(contractId)?.name?.trim() || contractId,
+    helpers: getContractHelpers(contractId),
+  };
+}
+
 export async function fetchActiveContracts() {
   return activeContracts();
 }
@@ -46,5 +53,6 @@ export default {
   fetchContractSummaries,
   refreshContracts,
   listCoops,
+  fetchContractReport,
   fetchActiveContracts,
 };

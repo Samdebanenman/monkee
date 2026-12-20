@@ -373,6 +373,15 @@ export function getSeasonHelpers({ season, pushOnly = true, seasonalOnly = true 
     .map(row => String(row.contract_id || '').trim())
     .filter(Boolean);
 
+  return getHelpersForContracts(contractIds, pushOnly);
+}
+
+export function getContractHelpers(contractId) {
+  const id = String(contractId ?? '').trim();
+  return getHelpersForContracts(id ? [id] : [], false);
+}
+
+function getHelpersForContracts(contractIds, pushOnly) {
   if (contractIds.length === 0) return [];
 
   const placeholders = contractIds.map(() => '?').join(',');
