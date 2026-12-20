@@ -225,6 +225,7 @@ describe('integration/database repositories', () => {
     upsertContracts([{ id: 'target', name: 'Target Contract' }]);
     addCoop('target', 'push-coop', true);
     addCoop('target', 'regular-coop', false);
+    addCoop('target', 'unlinked-coop', false);
     addCoop('other', 'other-coop', true);
 
     for (const id of ['100', '200', '300', '400']) {
@@ -245,7 +246,7 @@ describe('integration/database repositories', () => {
 
     expect(replies).toHaveLength(1);
     expect(replies[0].components[0].toJSON().content).toBe(
-      'Everyone who helped in: Target Contract\n<@100> (3) [[2 + 1]]\n<@300> (1) [[0 + 1]]'
+      'Everyone who helped in: Target Contract\n<@100> (3) [2 + 1]\n<@300> (1) [0 + 1]\nTotal coops: 3'
     );
     expect(replies[0].allowedMentions.parse).toEqual([]);
   });

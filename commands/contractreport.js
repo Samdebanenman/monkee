@@ -15,15 +15,16 @@ export const data = new SlashCommandBuilder()
 
 export async function execute(interaction) {
   const contractId = interaction.options.getString('contract_id', true).trim();
-  const { name, helpers } = fetchContractReport(contractId);
+  const { name, totalCoops, helpers } = fetchContractReport(contractId);
   const lines = helpers.map(({ discord_id, count, breakdown }) => {
     const mainCount = breakdown.find(part => part.isMain)?.count ?? 0;
     const altCounts = breakdown.filter(part => !part.isMain).map(part => part.count);
-    return `<@${discord_id}> (${count}) [[${[mainCount, ...altCounts].join(' + ')}]]`;
+    return `<@${discord_id}> (${count}) [${[mainCount, ...altCounts].join(' + ')}]`;
   });
   const [first, ...rest] = chunkContent([
     `Everyone who helped in: ${name}`,
     ...(lines.length ? lines : ['No helpers found.']),
+    `Total coops: ${totalCoops}`,
   ]);
   const payload = content => createTextComponentMessage(content, {
     allowedMentions: { parse: [], users: [] },

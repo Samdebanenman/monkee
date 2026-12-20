@@ -39,6 +39,7 @@ export function listCoops(contractId) {
 export function fetchContractReport(contractId) {
   return {
     name: getContractById(contractId)?.name?.trim() || contractId,
+    totalCoops: listCoops(contractId).length,
     helpers: getContractHelpers(contractId),
   };
 }
